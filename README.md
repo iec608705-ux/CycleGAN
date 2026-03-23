@@ -1,273 +1,224 @@
-# 🚀 CycleGAN Image-to-Image Translation Project (with Streamlit UI)
+# CycleGAN Image-to-Image Translation
 
-## 📌 Overview
-
-This project implements the original **CycleGAN (2017)** model for **unpaired image-to-image translation**, specifically trained on the *horse ↔ zebra* dataset.
-
-It includes:
-
-* ✅ Full CycleGAN training pipeline (PyTorch)
-* ✅ Testing & inference
-* ✅ Streamlit web app for interactive image translation
-* ✅ Reproducible setup with original paper configuration
+This project implements an unpaired image-to-image translation model using CycleGAN.  
+It learns to translate images between two domains without requiring paired data.
 
 ---
 
-## 🧠 Model Background
+## 🚀 Features
 
-CycleGAN was proposed in
-**“Unpaired Image-to-Image Translation using Cycle-Consistent Adversarial Networks” (ICCV 2017)**.
-
-Key idea:
-
-* Learn mappings:
-
-  * G: Horse → Zebra
-  * F: Zebra → Horse
-* Without paired data
-* Using:
-
-  * Adversarial Loss (LSGAN)
-  * Cycle Consistency Loss (L1)
-  * Identity Loss
+- Unpaired image translation (e.g., Horse ↔ Zebra)
+- Cycle consistency learning
+- Identity preservation
+- GAN-based adversarial training
+- Supports training and inference
+- Optional Streamlit-based inference UI
 
 ---
 
 ## 📂 Project Structure
 
-```
-pytorch-CycleGAN-and-pix2pix/
+CycleGAN/
 │
-├── datasets/
-│   └── horse2zebra/
+├── datasets/              # Dataset scripts (no images included)
+├── models/                # Model architecture and training logic
+├── options/               # Argument parsing and configurations
+├── util/                  # Utility functions (logging, visualization)
+├── images/                # Sample outputs
+├── checkpoints/           # Saved models (optional / minimal)
+├── docs/                  # Project documentation (PPT, etc.)
 │
-├── checkpoints/
-│   └── cyclegan_paper/
-│
-├── results/
-│   └── cyclegan_paper/
-│
-├── streamlit_app/
-│   └── app.py
-│
-├── train.py
-├── test.py
-├── models/
-├── util/
-└── README.md
-```
+├── train.py               # Training entry point
+├── test.py                # Inference / testing script
+├── requirements.txt       # Dependencies
+├── README.md              # Documentation
+├── .gitignore             # Ignore unnecessary files
 
 ---
 
-## ⚙️ Setup Instructions
+## 🔁 Project Workflow (File Flow)
 
-### 1️⃣ Clone Repository
-
-```bash
-git clone https://github.com/junyanz/pytorch-CycleGAN-and-pix2pix.git
-cd pytorch-CycleGAN-and-pix2pix
-```
-
----
-
-### 2️⃣ Create Environment
-
-```bash
-conda create -n cyclegan python=3.8
-conda activate cyclegan
-```
+train.py  
+   ↓  
+options/train_options.py  
+   ↓  
+data/__init__.py → Dataset loader  
+   ↓  
+models/__init__.py → create_model()  
+   ↓  
+models/cycle_gan_model.py  
+   ↓  
+models/networks.py (Generator + Discriminator)  
+   ↓  
+util/ (logging, visualization, image pool)
 
 ---
 
-### 3️⃣ Install Dependencies
+## 📌 File-Wise Explanation
 
-```bash
-pip install torch torchvision
+### 1. train.py
+- Entry point for training
+- Controls full pipeline
+- Calls:
+  - TrainOptions → parse arguments
+  - create_dataset() → load dataset
+  - create_model() → build CycleGAN
+  - model.optimize_parameters() → training step
+
+---
+
+### 2. options/
+Handles command-line arguments
+
+- train_options.py → training configs  
+- test_options.py → testing configs  
+- base_options.py → shared configs  
+
+---
+
+### 3. data/
+Loads dataset
+
+- unaligned_dataset.py → loads domain A & B images  
+- Applies preprocessing and transformations  
+
+---
+
+### 4. models/cycle_gan_model.py (Core Logic)
+
+Implements CycleGAN training:
+
+- Forward pass  
+- Loss computation:  
+  - GAN Loss  
+  - Cycle Consistency Loss  
+  - Identity Loss  
+- Backpropagation  
+- Optimizer updates  
+
+---
+
+### 5. models/networks.py
+
+Defines architectures:
+
+- Generator (ResNet-based)  
+- Discriminator (PatchGAN)  
+
+---
+
+### 6. util/
+
+Utility modules:
+
+- image_pool.py → stabilizes GAN training  
+- visualizer.py → logs and saves results  
+- html.py → generates result webpage  
+- util.py → helper functions  
+
+---
+
+### 7. test.py
+
+Runs inference:
+
+- Loads trained model  
+- Generates translated images  
+- Saves outputs  
+
+---
+
+## 🔁 Training Flow (Conceptual)
+
+Image A → Generator G → Fake B  
+Fake B → Generator F → Reconstructed A  
+
+Image B → Generator F → Fake A  
+Fake A → Generator G → Reconstructed B  
+
+Loss Functions:
+- GAN Loss → Real vs Fake  
+- Cycle Loss → A → B → A consistency  
+- Identity Loss → preserves color/content  
+
+---
+
+## ⚙️ Installation
+
 pip install -r requirements.txt
-pip install dominate wandb streamlit pillow
-```
 
 ---
 
-## 📦 Dataset Setup
+## 📥 Dataset Setup
 
-Download official dataset:
+Download dataset:
 
-```bash
-bash ./datasets/download_cyclegan_dataset.sh horse2zebra
-```
+bash ./datasets/download_dataset.sh
 
 Expected structure:
 
-```
-trainA (horses)
-trainB (zebras)
-testA
-testB
-```
+datasets/  
+ └── horse2zebra/  
+     ├── trainA/  
+     ├── trainB/  
+     ├── testA/  
+     ├── testB/  
 
 ---
 
-## 🏋️ Training 
-
-```bash
-export CUDA_VISIBLE_DEVICES=3
+## 🏋️ Training
 
 python train.py \
 --dataroot ./datasets/horse2zebra \
---name cyclegan_paper \
---model cycle_gan \
---dataset_mode unaligned \
---batch_size 1 \
---load_size 286 \
---crop_size 256 \
---preprocess resize_and_crop \
---netG resnet_9blocks \
---netD basic \
---n_epochs 100 \
---n_epochs_decay 100 \
---lr 0.0002 \
---beta1 0.5 \
---lambda_A 10 \
---lambda_B 10 \
---lambda_identity 0.5
-```
+--name cyclegan_experiment \
+--model cycle_gan
 
 ---
 
-## 🧪 Testing / Inference
+## 🧪 Testing
 
-```bash
 python test.py \
 --dataroot ./datasets/horse2zebra \
---name cyclegan_paper \
+--name cyclegan_experiment \
 --model cycle_gan \
 --epoch latest
-```
-
-Results saved in:
-
-```
-results/cyclegan_paper/test_latest/images
-```
-
----
-
-## 🌐 Streamlit Web App
-
-### 📌 Features
-
-* Upload an image
-* Convert Horse → Zebra or Zebra → Horse
-* Real-time inference
-
----
-
-### ▶️ Run Streamlit App
-
-```bash
-cd streamlit_app
-streamlit run app.py
-```
-
----
-
-### 🧾 Sample `app.py`
-
-```python
-import streamlit as st
-from PIL import Image
-import torch
-from torchvision import transforms
-from models import create_model
-from options.test_options import TestOptions
-
-st.title("CycleGAN Image Translator")
-
-option = st.selectbox("Select Translation", ["Horse → Zebra", "Zebra → Horse"])
-
-uploaded_file = st.file_uploader("Upload Image", type=["jpg", "png"])
-
-if uploaded_file:
-    image = Image.open(uploaded_file).convert("RGB")
-    st.image(image, caption="Input Image", use_column_width=True)
-
-    transform = transforms.Compose([
-        transforms.Resize((256, 256)),
-        transforms.ToTensor(),
-        transforms.Normalize((0.5,), (0.5,))
-    ])
-
-    img_tensor = transform(image).unsqueeze(0)
-
-    opt = TestOptions().parse()
-    opt.name = "cyclegan_paper"
-    opt.model = "cycle_gan"
-
-    model = create_model(opt)
-    model.setup(opt)
-
-    if option == "Horse → Zebra":
-        model.netG_A.eval()
-        output = model.netG_A(img_tensor)
-    else:
-        model.netG_B.eval()
-        output = model.netG_B(img_tensor)
-
-    output = (output.squeeze().permute(1,2,0).detach().numpy() + 1) / 2
-
-    st.image(output, caption="Generated Image", use_column_width=True)
-```
 
 ---
 
 ## 📊 Results
 
-* Sharp zebra stripe generation after ~100 epochs
-* Stable convergence at ~200 epochs
-* Minor oscillations during training (normal GAN behavior)
+Generated images are saved in:
+
+results/
 
 ---
 
-## ⚠️ Key Observations
+## 🧠 Key Insights
 
-* Batch size **must be 1** (critical)
-* GAN training is **non-monotonic**
-* More epochs ≠ better results
-* Cycle loss ensures structure preservation
-* Identity loss affects sharpness
-
----
-
-## 🚀 Future Improvements
-
-* Add FID evaluation
-* Deploy on HuggingFace / Streamlit Cloud
-* Extend to custom datasets
-* Add real-time webcam translation
+- CycleGAN does not require paired datasets  
+- Uses cycle consistency to preserve structure  
+- PatchGAN improves texture realism  
+- Image buffer stabilizes training  
 
 ---
 
-## 👨‍💻 Author
+## 📁 Notes
 
-**Yaswanth Guntur**
-
----
-
-## 📜 License
-
-MIT License
+- Dataset is not included due to size  
+- Checkpoints may be excluded or minimal  
+- All components are modular and extendable  
 
 ---
 
-## ⭐ Acknowledgements
+## 📌 Applications
 
-* Official CycleGAN repository
-* PyTorch community
-* ICCV 2017 paper authors
+- Style transfer  
+- Domain adaptation  
+- Medical imaging  
+- Artistic transformations  
 
 ---
 
-## 🎯 Conclusion
+## 📚 References
 
-This project successfully reproduces the original CycleGAN results and extends it with a user-friendly Streamlit interface for real-time image translation.
+Zhu et al., "Unpaired Image-to-Image Translation using CycleGAN", 2017
