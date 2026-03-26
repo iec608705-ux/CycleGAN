@@ -336,7 +336,7 @@ These indicate:
 
 ---
 
-# ⚠️ Hardware Limitations (Jetson Deployment Experience)
+# ⚠️ Hardware Limitations (Jetson Nano Deployment Experience)
 
 ## 🧠 Observed Environment Constraints
 
