@@ -142,7 +142,7 @@ Losses:
 
 ---
 
-# 🔬 Research-Level Training Insights & Observations
+# 🔬 Training Insights & Observations
 
 ## ⚙️ 1. Batch Size Sensitivity
 
