@@ -304,3 +304,44 @@ class BaseModel(ABC):
 
                 # Initialize weights using networks function
                 networks.init_weights(net, init_type, init_gain)
+
+    def get_networks_weights(self):
+        """Export weights of all networks as FP16 CPU tensors for efficient communication.
+        
+        Returns:
+            dict: A dictionary containing state_dicts of all networks (netG_A, netG_B, netD_A, netD_B),
+                  with tensors cast to .cpu() and converted to half() (FP16) precision.
+        """
+        weights_dict = {}
+        for name in self.model_names:
+            if isinstance(name, str):
+                net = getattr(self, "net" + name)
+                # Unwrap from DDP if needed
+                if hasattr(net, "module"):
+                    net = net.module
+                # Get state dict and move to CPU, convert to FP16
+                state_dict = net.state_dict()
+                fp16_state_dict = {}
+                for key, value in state_dict.items():
+                    fp16_state_dict[key] = value.detach().cpu().half()
+                weights_dict[name] = fp16_state_dict
+        return weights_dict
+
+    def set_networks_weights(self, state_dicts):
+        """Load weights into all networks from state_dicts, handling FP16 CPU tensors.
+        
+        Parameters:
+            state_dicts (dict): A dictionary containing state_dicts for each network,
+                               with tensors potentially in FP16 on CPU.
+        """
+        for name in self.model_names:
+            if isinstance(name, str) and name in state_dicts:
+                net = getattr(self, "net" + name)
+                # Unwrap from DDP if needed
+                if hasattr(net, "module"):
+                    net = net.module
+                # Cast weights back to model's current device and precision
+                loaded_state_dict = {}
+                for key, value in state_dicts[name].items():
+                    loaded_state_dict[key] = value.to(self.device).to(next(net.parameters()).dtype)
+                net.load_state_dict(loaded_state_dict)
